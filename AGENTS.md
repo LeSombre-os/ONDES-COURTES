@@ -26,6 +26,16 @@ GDD validé le 2026-12-30 : `docs/GDD.md`. Workflow de développement : `docs/WO
 - Équilibrage : coûts `base × 1.15^possédés`, premier prestige 60–120 min, run suivant
   ~40 % plus court. Les chiffres du GDD §4.3/§6 sont la référence.
 
+## GitHub
+
+- Dépôt : `https://github.com/LeSombre-os/ONDES-COURTES.git` (**public**), remote
+  `origin`, branche `main`. Poussé le 2026-12-30 : `main` + tag `m0`.
+- À chaque jalon : commit + tag localement, puis `git push origin main --tags`.
+- Auth : HTTPS + token fine-grained stocké dans `~/.git-credentials` (compte
+  `LeSombre-os`). En cas de **403 au push** : le token ne couvre pas ce repo ou son
+  droit « Contents » est en lecture seule → GitHub → Settings → Developer settings →
+  Fine-grained tokens → ajouter `ONDES-COURTES` + Contents **Read and write**.
+
 ## Structure
 
 ```
@@ -46,3 +56,5 @@ incremental/
   Piège Node 22.23 : `node --test tests` (argument répertoire) échoue en MODULE_NOT_FOUND ;
   utiliser `node --test` ou `node --test 'tests/*.test.mjs'`. Prochain jalon : **M1**
   (sur demande explicite).
+- 2026-12-30 : repo GitHub public `LeSombre-os/ONDES-COURTES` créé — `main` + tag `m0`
+  poussés (remote `origin`, cf. § GitHub ci-dessus).
