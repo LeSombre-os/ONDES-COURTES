@@ -15,8 +15,9 @@ GDD validé le 2026-12-30 : `docs/GDD.md`. Workflow de développement : `docs/WO
   Ouverture : `python3 -m http.server` à la racine du dossier.
 - **UI 100 % en français.**
 - **Économie pure** : `src/economy.js` et `src/data.js` sans DOM → testables en Node.
-- **Tests** : `node --test tests` — un test par logique non triviale (coûts, production,
-  prestige, save). Pas de framework.
+- **Tests** : `node --test` (auto-découverte depuis la racine) — un test par logique non
+  triviale (coûts, production, prestige, save). Pas de framework. Piège Node 22.23 :
+  l'argument répertoire `node --test tests` échoue (MODULE_NOT_FOUND).
 - **Un jalon = une conversation = un commit tagué** (`m0`, `m1`, `m2`, `m3`). Ne pas
   commencer un jalon sans que l'utilisateur le demande.
 - **Pas de sur-développement** : livrer strictement le jalon courant (cf. WORKFLOW §jalons).
@@ -41,6 +42,7 @@ incremental/
   (sur demande explicite de l'utilisateur).
 - 2026-12-30 : **M0 livré** (tag `m0`) — squelette jouable : boucle 10 Hz, clic +1 Signal,
   2 générateurs (Récepteur artisanal, Parabole), coûts ×1,15, save localStorage
-  (`ondes-courtes.save.v1`, autosave 10 s + beforeunload), 8 tests `node --test tests`.
-  Note : lancer les tests avec `node --test tests` (sans slash final — Node 22 traite
-  `tests/` comme un module). Prochain jalon : **M1** (sur demande explicite).
+  (`ondes-courtes.save.v1`, autosave 10 s + beforeunload), 8 tests verts (`node --test`).
+  Piège Node 22.23 : `node --test tests` (argument répertoire) échoue en MODULE_NOT_FOUND ;
+  utiliser `node --test` ou `node --test 'tests/*.test.mjs'`. Prochain jalon : **M1**
+  (sur demande explicite).

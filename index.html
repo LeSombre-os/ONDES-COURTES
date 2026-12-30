@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ondes Courtes</title>
+  <style>
+    :root {
+      --fond: #0d1117;
+      --vert: #4ade80;      /* vert phosphore */
+      --ambre: #fbbf24;     /* accent */
+      --texte: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fond);
+      color: var(--vert);
+      font-family: ui-monospace, monospace;
+    }
+    main { max-width: 560px; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.2rem; letter-spacing: 0.1em; }
+    #compteur { text-align: center; margin: 1.5rem 0; }
+    #signal { font-size: 2.5rem; }
+    #prod, .label { color: var(--texte); font-size: 0.9rem; }
+    button {
+      font: inherit;
+      color: var(--vert);
+      background: transparent;
+      border: 1px solid var(--vert);
+      border-radius: 4px;
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+    }
+    button:disabled { color: var(--texte); border-color: var(--texte); cursor: default; }
+    #click { width: 100%; }
+    #generators { list-style: none; padding: 0; }
+    #generators li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid #1f2937;
+      padding: 0.75rem 0;
+    }
+    .owned, .cost { display: block; color: var(--texte); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ONDES COURTES</h1>
+    <section id="compteur">
+      <div id="signal">0</div>
+      <div class="label">Signal</div>
+      <div id="prod">0</div>
+      <div class="label">Signal/s</div>
+    </section>
+    <button id="click">Accorder le récepteur (+1)</button>
+    <section>
+      <h2>Antennes</h2>
+      <ul id="generators"></ul>
+    </section>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

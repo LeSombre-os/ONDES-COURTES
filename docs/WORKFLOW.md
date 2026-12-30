@@ -10,7 +10,7 @@ de lire les docs dans l'ordre.
 2. `git log --oneline -15` + `git tag` pour savoir où on en est.
 3. Ouvrir la section du jalon ci-dessous (`## M0`…`## M3`) et suivre **strictement** :
    spec + critères de fin. Ne rien ajouter au-delà.
-4. Terminer par : tests verts (`node --test tests/`), commit, tag (`git tag m0`…).
+4. Terminer par : tests verts (`node --test`), commit, tag (`git tag m0`…).
 5. Mettre à jour la section « État » de `AGENTS.md` et la ligne du projet dans
    `PROJETS.md` (racine workspace).
 
