@@ -58,3 +58,13 @@ incremental/
   (sur demande explicite).
 - 2026-12-30 : repo GitHub public `LeSombre-os/ONDES-COURTES` créé — `main` + tag `m0`
   poussés (remote `origin`, cf. § GitHub ci-dessus).
+- 2026-12-30 : **M1 livré** (tag `m1`) — économie complète : 8 générateurs (déverrouillage
+  à 50 % du coût de base du précédent, coûts ×1,15), ressource **Détection** (10 % de la
+  prod Signal, débloquée au palier 3), 36 upgrades (32 en Signal ×2 par générateur aux
+  seuils 5/25/50/100, 4 globaux ×2 payés en Détection), 10 paliers (+5 % prod linéaire),
+  offline progress (`temps × prod/s × 0,5`, plafonné 8 h, modal « Pendant votre absence… »
+  si ≥ 60 s), notations abrégées K/M/B/T, UI onglets Générateurs/Upgrades/Paliers +
+  empilement mobile <640 px. Save v1 migrée en douceur (champs M1 manquants → valeurs
+  sûres ; ids d'upgrades inconnus filtrés). **18 tests verts** (`node --test`). Pacing :
+  run simulé (bot glouton) boucle les 10 paliers en ~34 min → ~1 h avec friction UI réelle
+  (critère M1 OK). Prochain jalon : **M2** (prestige + équilibrage, simulateur committé).
