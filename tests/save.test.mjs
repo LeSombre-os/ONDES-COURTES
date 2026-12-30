@@ -38,3 +38,32 @@ test('JSON corrompu ou hors bornes → null, jamais de crash', () => {
   storage.setItem(SAVE_KEY, JSON.stringify({ v: 1, signal: 10, owned: { gen_0: 'x', gen_1: 0 } }));
   assert.equal(load(storage), null);
 });
+
+test('migration douce d\'une save M0 : champs M1 manquants → valeurs sûres', () => {
+  const storage = fakeStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify({
+    v: 1, signal: 50, owned: { gen_0: 3, gen_1: 2 },
+  }));
+  const s = load(storage);
+  assert.equal(s.signalTotal, 50);   // signalTotal → signal (M0 n'avait pas de lifetime)
+  assert.equal(s.detection, 0);
+  assert.deepEqual(s.upgrades, []);
+  assert.equal(s.owned.gen_7, 0);    // générateurs M1 absents → 0
+  assert.ok(Number.isFinite(s.savedAt));
+});
+
+test('upgrades inconnus filtrés à la désérialisation', () => {
+  const s = deserialize(JSON.stringify({
+    v: 1, signal: 0, owned: {}, upgrades: ['up_0_0', 'bidon', 'up_0_0'],
+  }));
+  assert.deepEqual(s.upgrades, ['up_0_0']);
+});
+
+test('save horodate l\'état (base de l\'offline progress)', () => {
+  const s = newState();
+  s.savedAt = 0;
+  const storage = fakeStorage();
+  save(s, storage);
+  assert.ok(s.savedAt > 0);
+  assert.equal(load(storage).savedAt, s.savedAt);
+});

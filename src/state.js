@@ -1,12 +1,20 @@
 // État sérialisable (JSON pur) + sauvegarde localStorage.
 // localStorage n'est référencé que comme valeur par défaut des fonctions
 // (évaluée à l'appel) → le module s'importe sans DOM, testable en Node.
-import { GENERATORS, SAVE_KEY, SAVE_VERSION } from './data.js';
+import { GENERATORS, SAVE_KEY, SAVE_VERSION, UPGRADES } from './data.js';
 
 export function newState() {
   const owned = {};
   for (const gen of GENERATORS) owned[gen.id] = 0;
-  return { v: SAVE_VERSION, signal: 0, owned };
+  return {
+    v: SAVE_VERSION,
+    signal: 0,
+    signalTotal: 0, // Signal capté lifetime (déblocages + paliers, monotone)
+    detection: 0,
+    owned,
+    upgrades: [],   // ids des upgrades achetés
+    savedAt: Date.now(),
+  };
 }
 
 export function serialize(state) {
@@ -14,7 +22,8 @@ export function serialize(state) {
 }
 
 // Validation minimale (types + bornes) : JSON invalide ou hors bornes → null,
-// jamais de crash au chargement.
+// jamais de crash au chargement. Migration douce d'une save M0 (champs M1
+// absents → valeurs sûres ; générateurs 2-7 absents → 0).
 export function deserialize(json) {
   let s;
   try {
@@ -24,16 +33,29 @@ export function deserialize(json) {
   }
   if (!s || typeof s !== 'object' || s.v !== SAVE_VERSION) return null;
   if (!Number.isFinite(s.signal) || s.signal < 0) return null;
+
+  const signalTotal = s.signalTotal === undefined ? s.signal : s.signalTotal;
+  if (!Number.isFinite(signalTotal) || signalTotal < 0) return null;
+  const detection = s.detection === undefined ? 0 : s.detection;
+  if (!Number.isFinite(detection) || detection < 0) return null;
+
   const owned = {};
   for (const gen of GENERATORS) {
-    const n = s.owned?.[gen.id];
+    const n = s.owned?.[gen.id] ?? 0;
     if (!Number.isInteger(n) || n < 0) return null;
     owned[gen.id] = n;
   }
-  return { v: SAVE_VERSION, signal: s.signal, owned };
+
+  if (s.upgrades !== undefined && !Array.isArray(s.upgrades)) return null;
+  const known = new Set(UPGRADES.map((u) => u.id));
+  const upgrades = [...new Set((s.upgrades ?? []).filter((id) => known.has(id)))];
+
+  const savedAt = Number.isFinite(s.savedAt) ? s.savedAt : Date.now();
+  return { v: SAVE_VERSION, signal: s.signal, signalTotal, detection, owned, upgrades, savedAt };
 }
 
 export function save(state, storage = globalThis.localStorage) {
+  state.savedAt = Date.now(); // horodatage pour l'offline progress au prochain chargement
   storage.setItem(SAVE_KEY, serialize(state));
 }
 

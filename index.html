@@ -12,6 +12,7 @@
       --texte: #9ca3af;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       background: var(--fond);
@@ -23,6 +24,8 @@
     #compteur { text-align: center; margin: 1.5rem 0; }
     #signal { font-size: 2.5rem; }
     #prod, .label { color: var(--texte); font-size: 0.9rem; }
+    #detection-box { margin-top: 0.75rem; }
+    #detection { font-size: 1.4rem; color: var(--ambre); }
     button {
       font: inherit;
       color: var(--vert);
@@ -35,8 +38,12 @@
     }
     button:disabled { color: var(--texte); border-color: var(--texte); cursor: default; }
     #click { width: 100%; }
-    #generators { list-style: none; padding: 0; }
-    #generators li {
+    #tabs { display: flex; gap: 0.5rem; margin: 1.5rem 0 1rem; }
+    #tabs button { flex: 1; }
+    #tabs button.active { background: var(--vert); color: var(--fond); border-color: var(--vert); }
+    #milestone-bonus { color: var(--texte); font-size: 0.85rem; }
+    .tab ul { list-style: none; padding: 0; }
+    .tab li {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -45,6 +52,33 @@
       padding: 0.75rem 0;
     }
     .owned, .cost { display: block; color: var(--texte); font-size: 0.85rem; }
+    .status { color: var(--texte); font-size: 0.85rem; white-space: nowrap; }
+    li.done .status { color: var(--vert); }
+    .empty { color: var(--texte); }
+    #offline {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    #offline-box {
+      max-width: 420px;
+      border: 1px solid var(--vert);
+      border-radius: 8px;
+      background: var(--fond);
+      padding: 1.5rem;
+      text-align: center;
+    }
+    #offline-box p { color: var(--texte); }
+    /* Mobile : lignes empilées (<640 px) */
+    @media (max-width: 640px) {
+      .tab li { flex-direction: column; align-items: stretch; }
+      .tab li button { width: 100%; }
+      #tabs { flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body>
@@ -55,13 +89,37 @@
       <div class="label">Signal</div>
       <div id="prod">0</div>
       <div class="label">Signal/s</div>
+      <div id="detection-box" hidden>
+        <div id="detection">0</div>
+        <div class="label">Détection</div>
+        <div id="dprod">0</div>
+        <div class="label">Détection/s</div>
+      </div>
     </section>
     <button id="click">Accorder le récepteur (+1)</button>
-    <section>
-      <h2>Antennes</h2>
+    <nav id="tabs">
+      <button data-tab="generators" class="active">Générateurs</button>
+      <button data-tab="upgrades">Upgrades</button>
+      <button data-tab="milestones">Paliers</button>
+    </nav>
+    <section id="tab-generators" class="tab">
       <ul id="generators"></ul>
     </section>
+    <section id="tab-upgrades" class="tab" hidden>
+      <ul id="upgrades"></ul>
+    </section>
+    <section id="tab-milestones" class="tab" hidden>
+      <p id="milestone-bonus"></p>
+      <ul id="milestones"></ul>
+    </section>
   </main>
+  <div id="offline" hidden>
+    <div id="offline-box">
+      <h2>Pendant votre absence…</h2>
+      <p id="offline-text"></p>
+      <button id="offline-ok">Reprendre l'écoute</button>
+    </div>
+  </div>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
