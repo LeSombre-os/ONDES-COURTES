@@ -3,6 +3,8 @@ import {
   GENERATORS, COST_GROWTH, DETECTION_RATIO, DETECTION_MILESTONE,
   MILESTONES, MILESTONE_BONUS, UPGRADES, UNLOCK_RATIO,
   OFFLINE_RATE, OFFLINE_CAP_S,
+  PRESTIGE_THRESHOLD, FRAGMENT_BASE, FRAGMENT_EXPONENT, FRAGMENT_BONUS,
+  BANDS_PRESTIGES,
 } from './data.js';
 
 // Coût du prochain achat d'un générateur : base × 1.15^possédés.
@@ -56,18 +58,83 @@ export function milestoneMultiplier(state) {
   return 1 + MILESTONE_BONUS * completedMilestones(state).length;
 }
 
-// Production totale en Signal/s : Σ (baseProd × possédés × multiplicateurs) × bonus paliers.
+// Production totale en Signal/s : Σ (baseProd × possédés × multiplicateurs)
+// × bonus paliers × bonus fragments (GDD §6).
 export function totalProduction(state) {
   let total = 0;
   for (const gen of GENERATORS) {
     total += gen.baseProd * (state.owned?.[gen.id] ?? 0) * generatorMultiplier(state, gen.id);
   }
-  return total * milestoneMultiplier(state);
+  return total * milestoneMultiplier(state) * fragmentMultiplier(state);
 }
 
-// Détection/s = 10 % de la prod Signal, seulement une fois Détection débloquée.
+// Détection/s = 10 % de la prod Signal × bands Détection, seulement une fois
+// Détection débloquée.
 export function detectionProduction(state) {
-  return isDetectionUnlocked(state) ? DETECTION_RATIO * totalProduction(state) : 0;
+  return isDetectionUnlocked(state)
+    ? DETECTION_RATIO * totalProduction(state) * detectionFragmentMultiplier(state)
+    : 0;
+}
+
+// --- Prestige « Redéploiement » (GDD §4.6, WORKFLOW M2) ---
+
+// Fragments totaux acquis = ⌊(signalTotal / base)^exposant⌋ — monotone car
+// signalTotal ne diminue jamais. La formule est paramétrée (data.js) : le
+// simulateur d'équilibrage l'affine (WORKFLOW M2 : « affiner si la courbe
+// est mauvaise »).
+export function fragmentsFor(signalTotal) {
+  return Math.floor((Math.max(0, signalTotal) / FRAGMENT_BASE) ** FRAGMENT_EXPONENT);
+}
+
+// Fragments gagnés par un prestige immédiat (0 si aucun gain).
+export function prestigeGain(state) {
+  return Math.max(0, fragmentsFor(state.signalTotal ?? 0) - (state.fragments ?? 0));
+}
+
+// Prestige possible : seuil de Signal atteint ET gain de fragments > 0.
+export function canPrestige(state) {
+  return (state.signalTotal ?? 0) >= PRESTIGE_THRESHOLD && prestigeGain(state) > 0;
+}
+
+// « Bands » débloquées au run 3 (≥ BANDS_PRESTIGES prestiges accomplis).
+export function bandsUnlocked(state) {
+  return (state.prestiges ?? 0) >= BANDS_PRESTIGES;
+}
+
+// Répartition des fragments : production vs Détection (bandes). Tant que les
+// bandes sont verrouillées, tout va à la production.
+function fragmentsByBand(state) {
+  const total = state.fragments ?? 0;
+  const det = bandsUnlocked(state) ? Math.min(Math.max(0, state.bandDetection ?? 0), total) : 0;
+  return { prod: total - det, det };
+}
+
+// Bonus de production permanent : +2 % par fragment affecté à la prod.
+export function fragmentMultiplier(state) {
+  return 1 + FRAGMENT_BONUS * fragmentsByBand(state).prod;
+}
+
+// Bonus de Détection : +2 % par fragment affecté aux bandes Détection.
+export function detectionFragmentMultiplier(state) {
+  return 1 + FRAGMENT_BONUS * fragmentsByBand(state).det;
+}
+
+// Effectue le prestige : reset Signal/antennes/upgrades ; conserve signalTotal,
+// fragments, Détection (devise + déblocage), incrémente prestiges. Retourne un
+// nouvel état (pur). Sans gain possible → l'état inchangé.
+export function doPrestige(state) {
+  if (!canPrestige(state)) return state;
+  const owned = {};
+  for (const gen of GENERATORS) owned[gen.id] = 0;
+  return {
+    ...state,
+    signal: 0,
+    owned,
+    upgrades: [],
+    fragments: fragmentsFor(state.signalTotal),
+    prestiges: (state.prestiges ?? 0) + 1,
+    bandDetection: 0,
+  };
 }
 
 // --- Offline progress (GDD §4.7) : elapsed × prod/s × 0,5, plafonné 8 h ---

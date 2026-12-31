@@ -73,6 +73,20 @@
       text-align: center;
     }
     #offline-box p { color: var(--texte); }
+    /* Prestige « Redéploiement » (M2) */
+    #fragments-line { color: var(--ambre); font-size: 0.9rem; margin-top: 0.5rem; }
+    #tab-prestige p { color: var(--texte); font-size: 0.9rem; }
+    #prestige-gain { color: var(--vert); font-size: 1rem; }
+    #prestige-btn { width: 100%; margin-top: 0.5rem; }
+    #bands-box { margin-top: 1.5rem; border-top: 1px solid #1f2937; padding-top: 1rem; }
+    .band-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.5rem 0;
+    }
+    .band-row button { min-width: 44px; }
     /* Mobile : lignes empilées (<640 px) */
     @media (max-width: 640px) {
       .tab li { flex-direction: column; align-items: stretch; }
@@ -95,12 +109,14 @@
         <div id="dprod">0</div>
         <div class="label">Détection/s</div>
       </div>
+      <div id="fragments-line" hidden></div>
     </section>
     <button id="click">Accorder le récepteur (+1)</button>
     <nav id="tabs">
       <button data-tab="generators" class="active">Générateurs</button>
       <button data-tab="upgrades">Upgrades</button>
       <button data-tab="milestones">Paliers</button>
+      <button data-tab="prestige">Redéploiement</button>
     </nav>
     <section id="tab-generators" class="tab">
       <ul id="generators"></ul>
@@ -111,6 +127,30 @@
     <section id="tab-milestones" class="tab" hidden>
       <p id="milestone-bonus"></p>
       <ul id="milestones"></ul>
+    </section>
+    <section id="tab-prestige" class="tab" hidden>
+      <p id="prestige-info"></p>
+      <p id="prestige-gain"></p>
+      <p>Le redéploiement réinitialise votre Signal, vos générateurs et vos
+      upgrades. Vous conservez vos paliers, votre Détection et vos Fragments.</p>
+      <button id="prestige-btn" disabled>Confirmer le redéploiement</button>
+      <div id="bands-box" hidden>
+        <p class="label">Bands — répartition des Fragments (débloquées au run 3)</p>
+        <div class="band-row">
+          <span>Bande Production : <strong id="band-prod">0</strong> (+2 % prod/fragment)</span>
+          <span>
+            <button id="band-prod-minus" aria-label="Retirer un fragment de la bande Production">−</button>
+            <button id="band-prod-plus" aria-label="Ajouter un fragment à la bande Production">+</button>
+          </span>
+        </div>
+        <div class="band-row">
+          <span>Bande Détection : <strong id="band-det">0</strong> (+2 % Détection/fragment)</span>
+          <span>
+            <button id="band-det-minus" aria-label="Retirer un fragment de la bande Détection">−</button>
+            <button id="band-det-plus" aria-label="Ajouter un fragment à la bande Détection">+</button>
+          </span>
+        </div>
+      </div>
     </section>
   </main>
   <div id="offline" hidden>

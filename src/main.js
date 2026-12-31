@@ -33,6 +33,15 @@ const { update, showOffline } = initUI({
     game.upgrades.push(up.id);
     update(game);
   },
+  onPrestige() {
+    game = economy.doPrestige(game); // pur : renvoie un nouvel état
+    update(game);
+  },
+  // Bands (run 3+) : déplace un fragment entre prod et Détection (delta sur bandDetection).
+  onBand(delta) {
+    game.bandDetection = Math.min(Math.max(0, game.bandDetection + delta), game.fragments);
+    update(game);
+  },
 });
 
 // Offline progress (GDD §4.7) : gains au chargement, écran si absence ≥ 60 s.

@@ -15,6 +15,32 @@ export const DETECTION_MILESTONE = 'ms_3'; // Détection débloquée au palier 3
 export const OFFLINE_RATE = 0.5;
 export const OFFLINE_CAP_S = 8 * 3600;
 
+// --- Prestige « Redéploiement » (GDD §4.6, WORKFLOW M2) ---
+// Courbe affinée par le simulateur (tools/sim.mjs, WORKFLOW M2 : « affiner si la
+// courbe est mauvaise »). Mesures du balayage (bot 10 Hz, β = 0,02 fixe) :
+// - racine cubique (GDD) : seuils cubiques, bonus linéaire → durée plate (ratios
+//   ~0,9-1,2, run 2 parfois plus lent) ;
+// - racine carrée : run 1 = 60-120 min impose base ~1e10, où les ratios repartent
+//   à ~1 (report de paliers/déblocages épuisé) ;
+// - linéaire (exposant 1) + stratégie « prestige à ≥ 30 fragments » (seuil du
+//   simulateur) : chaque run couvre la même distance de Signal (base), l'accélération
+//   vient des fragments + reports → [75 ; 38 ; 28 ; 22] min, ratios 0,51 / 0,73.
+// run 1 = 75 min ∈ [60-120], runs monotones plus courts : objectif M2 atteint.
+export const PRESTIGE_THRESHOLD = 1e6;   // débloqué à ~1 M Signal
+export let FRAGMENT_BASE = 1e9;          // fragments = ⌊(signalTotal / base)^exposant⌋
+export let FRAGMENT_EXPONENT = 1;        // linéaire (affinage WORKFLOW M2, cf. balayage)
+export let FRAGMENT_BONUS = 0.02;        // +2 % de production permanente par fragment
+export const BANDS_PRESTIGES = 2;        // « bands » débloquées au run 3 (≥ 2 prestige)
+export const PRESTIGE_SEUIL_BOT = 30;    // stratégie de référence du simulateur
+
+// Crochet de tuning pour le simulateur (tools/sim.mjs) : bindings ES vivants →
+// economy.js voit les nouvelles valeurs sans re-import.
+export function setPrestigeCurve(base, bonus, exponent) {
+  FRAGMENT_BASE = base;
+  FRAGMENT_BONUS = bonus;
+  if (exponent !== undefined) FRAGMENT_EXPONENT = exponent;
+}
+
 // --- Paliers : +5 % de production par palier terminé (GDD §4.5) ---
 export const MILESTONE_BONUS = 0.05;
 

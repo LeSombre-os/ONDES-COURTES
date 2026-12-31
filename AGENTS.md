@@ -43,6 +43,7 @@ incremental/
 ├── index.html
 ├── src/{main,state,economy,ui,data}.js
 ├── tests/*.test.mjs        # node --test
+├── tools/sim.mjs           # simulateur d'équilibrage (bot glouton, CLI + exports)
 └── docs/{GDD,WORKFLOW}.md
 ```
 
@@ -68,3 +69,15 @@ incremental/
   sûres ; ids d'upgrades inconnus filtrés). **18 tests verts** (`node --test`). Pacing :
   run simulé (bot glouton) boucle les 10 paliers en ~34 min → ~1 h avec friction UI réelle
   (critère M1 OK). Prochain jalon : **M2** (prestige + équilibrage, simulateur committé).
+- 2026-12-31 : **M2 livré** (tag `m2`) — prestige « Redéploiement » : débloqué à 1 M Signal
+  (`PRESTIGE_THRESHOLD`), gain de Fragments = `⌊(signalTotal / 1e9)^1⌋` — courbe affinée par
+  le simulateur, la racine cubique du GDD donne des ratios ~0,9-1,2 (run 2 parfois plus
+  lent), justification dans `data.js` ; +2 % de production permanente par fragment
+  (`FRAGMENT_BONUS`), réinitialise Signal/générateurs/upgrades, conserve paliers/Détection/
+  Fragments ; onglet « Redéploiement » (gains/pertes + bouton confirmation) ; **bands**
+  débloquées au run 3 (`prestiges ≥ 2`) : boutons +/− réaffectent les fragments entre prod
+  et Détection. `tools/sim.mjs` committé : bot glouton 10 Hz, `--seuil` (défaut 30
+  fragments, stratégie de référence), judge `|ratio − 0,6| < 0,15`. Mesures finales :
+  run 1 = 75 min ∈ [60–120] ✓, ratios 0,51 / 0,73 / 0,78 (runs monotonement plus courts,
+  cible ~0,6 ±0,15). **25 tests verts** (`node --test`, dont 7 M2 dans
+  `tests/prestige.test.mjs`). Prochain jalon : **M3** (sur demande explicite).

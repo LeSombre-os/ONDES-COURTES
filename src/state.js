@@ -13,6 +13,9 @@ export function newState() {
     detection: 0,
     owned,
     upgrades: [],   // ids des upgrades achetés
+    fragments: 0,   // Fragments de réseau (devise prestige, GDD §4.6)
+    prestiges: 0,   // nombre de « Redéploiements » accomplis
+    bandDetection: 0, // fragments affectés aux bandes Détection (run 3+)
     savedAt: Date.now(),
   };
 }
@@ -50,8 +53,21 @@ export function deserialize(json) {
   const known = new Set(UPGRADES.map((u) => u.id));
   const upgrades = [...new Set((s.upgrades ?? []).filter((id) => known.has(id)))];
 
+  // Migration douce M1 → M2 : champs prestige absents → valeurs sûres.
+  const fragments = s.fragments === undefined ? 0 : s.fragments;
+  if (!Number.isInteger(fragments) || fragments < 0) return null;
+  const prestiges = s.prestiges === undefined ? 0 : s.prestiges;
+  if (!Number.isInteger(prestiges) || prestiges < 0) return null;
+  const bandDetection = Math.min(
+    Math.max(0, Number.isInteger(s.bandDetection) ? s.bandDetection : 0),
+    fragments,
+  );
+
   const savedAt = Number.isFinite(s.savedAt) ? s.savedAt : Date.now();
-  return { v: SAVE_VERSION, signal: s.signal, signalTotal, detection, owned, upgrades, savedAt };
+  return {
+    v: SAVE_VERSION, signal: s.signal, signalTotal, detection, owned, upgrades,
+    fragments, prestiges, bandDetection, savedAt,
+  };
 }
 
 export function save(state, storage = globalThis.localStorage) {

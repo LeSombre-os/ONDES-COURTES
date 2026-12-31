@@ -1,9 +1,11 @@
-// Rendu DOM — compteur, onglets Générateurs / Upgrades / Paliers, modale offline.
-import { GENERATORS, UPGRADES, MILESTONES, MILESTONE_BONUS } from './data.js';
+// Rendu DOM — compteur, onglets Générateurs / Upgrades / Paliers / Redéploiement,
+// modale offline.
+import { GENERATORS, UPGRADES, MILESTONES, MILESTONE_BONUS, PRESTIGE_THRESHOLD, FRAGMENT_BONUS } from './data.js';
 import {
   generatorCost, totalProduction, detectionProduction, formatNumber,
   isGeneratorUnlocked, isUpgradeUnlocked, isMilestoneCompleted,
   isDetectionUnlocked, completedMilestones,
+  prestigeGain, canPrestige, bandsUnlocked,
 } from './economy.js';
 
 // Construit l'UI une fois ; renvoie { update(state), showOffline(elapsedS, gain) }.
@@ -20,16 +22,33 @@ export function initUI(actions) {
   const bonusEl = document.getElementById('milestone-bonus');
   const offlineEl = document.getElementById('offline');
   const offlineText = document.getElementById('offline-text');
+  const fragmentsLine = document.getElementById('fragments-line');
+  const prestigeInfo = document.getElementById('prestige-info');
+  const prestigeGainEl = document.getElementById('prestige-gain');
+  const prestigeBtn = document.getElementById('prestige-btn');
+  const bandsBox = document.getElementById('bands-box');
+  const bandProdEl = document.getElementById('band-prod');
+  const bandDetEl = document.getElementById('band-det');
+  const bandProdMinus = document.getElementById('band-prod-minus');
+  const bandProdPlus = document.getElementById('band-prod-plus');
+  const bandDetMinus = document.getElementById('band-det-minus');
+  const bandDetPlus = document.getElementById('band-det-plus');
 
   clickBtn.addEventListener('click', actions.onClick);
   document.getElementById('offline-ok').addEventListener('click', () => { offlineEl.hidden = true; });
+  prestigeBtn.addEventListener('click', actions.onPrestige);
+  // Bands : + déplace un fragment vers la bande, − le renvoie à l'autre bande.
+  bandProdPlus.addEventListener('click', () => actions.onBand(-1));
+  bandProdMinus.addEventListener('click', () => actions.onBand(1));
+  bandDetPlus.addEventListener('click', () => actions.onBand(1));
+  bandDetMinus.addEventListener('click', () => actions.onBand(-1));
 
   // Onglets.
   const tabBtns = [...document.querySelectorAll('#tabs button')];
   for (const btn of tabBtns) {
     btn.addEventListener('click', () => {
       for (const b of tabBtns) b.classList.toggle('active', b === btn);
-      for (const name of ['generators', 'upgrades', 'milestones']) {
+      for (const name of ['generators', 'upgrades', 'milestones', 'prestige']) {
         document.getElementById(`tab-${name}`).hidden = btn.dataset.tab !== name;
       }
     });
@@ -153,6 +172,40 @@ export function initUI(actions) {
       } else {
         row.statusEl.textContent = `${state.owned[row.ms.genId] ?? 0} / ${row.ms.target}`;
       }
+    }
+
+    // Prestige « Redéploiement » (M2) : gains/pertes + confirmation, bands run 3+.
+    const pct = Math.round(FRAGMENT_BONUS * 100);
+    fragmentsLine.hidden = state.fragments === 0 && state.prestiges === 0;
+    if (!fragmentsLine.hidden) {
+      fragmentsLine.textContent =
+        `Fragments : ${state.fragments} — +${pct * state.fragments} % de production permanente`;
+    }
+    prestigeInfo.textContent =
+      `Fragments de réseau : ${state.fragments} (+${pct} % de production permanente chacun)` +
+      ` — redéploiements accomplis : ${state.prestiges}.`;
+    const gain = prestigeGain(state);
+    if ((state.signalTotal ?? 0) < PRESTIGE_THRESHOLD) {
+      prestigeGainEl.textContent =
+        `Redéploiement débloqué à ${formatNumber(PRESTIGE_THRESHOLD)} Signal capté au total.`;
+    } else if (gain > 0) {
+      prestigeGainEl.textContent =
+        `Gain : +${gain} Fragments (+${pct * gain} % de production permanente).`;
+    } else {
+      prestigeGainEl.textContent = 'Pas encore de fragment à gagner — continuez d\'accumuler du Signal.';
+    }
+    prestigeBtn.disabled = !canPrestige(state);
+
+    const bands = bandsUnlocked(state);
+    bandsBox.hidden = !bands;
+    if (bands) {
+      const det = state.bandDetection ?? 0;
+      bandProdEl.textContent = state.fragments - det;
+      bandDetEl.textContent = det;
+      bandProdPlus.disabled = det <= 0;
+      bandProdMinus.disabled = det >= state.fragments;
+      bandDetPlus.disabled = det >= state.fragments;
+      bandDetMinus.disabled = det <= 0;
     }
 
     renderUpgrades(state);
