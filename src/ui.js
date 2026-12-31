@@ -1,12 +1,14 @@
 // Rendu DOM — compteur, onglets Générateurs / Upgrades / Paliers / Redéploiement,
-// modale offline.
-import { GENERATORS, UPGRADES, MILESTONES, MILESTONE_BONUS, PRESTIGE_THRESHOLD, FRAGMENT_BONUS } from './data.js';
+// modale offline, mute + export/import JSON (M3).
+import { GENERATORS, UPGRADES, AUTOMATION_UPGRADES, MILESTONES, MILESTONE_BONUS,
+  PRESTIGE_THRESHOLD, FRAGMENT_BONUS, SAVE_VERSION } from './data.js';
 import {
   generatorCost, totalProduction, detectionProduction, formatNumber,
   isGeneratorUnlocked, isUpgradeUnlocked, isMilestoneCompleted,
   isDetectionUnlocked, completedMilestones,
   prestigeGain, canPrestige, bandsUnlocked,
 } from './economy.js';
+import { isMuted, setMuted } from './audio.js';
 
 // Construit l'UI une fois ; renvoie { update(state), showOffline(elapsedS, gain) }.
 export function initUI(actions) {
@@ -33,6 +35,13 @@ export function initUI(actions) {
   const bandProdPlus = document.getElementById('band-prod-plus');
   const bandDetMinus = document.getElementById('band-det-minus');
   const bandDetPlus = document.getElementById('band-det-plus');
+  const muteBtn = document.getElementById('mute');
+  const exportBtn = document.getElementById('export-btn');
+  const exportArea = document.getElementById('export-area');
+  const importArea = document.getElementById('import-area');
+  const importBtn = document.getElementById('import-btn');
+  const importStatus = document.getElementById('import-status');
+  const autoStatus = document.getElementById('auto-status');
 
   clickBtn.addEventListener('click', actions.onClick);
   document.getElementById('offline-ok').addEventListener('click', () => { offlineEl.hidden = true; });
@@ -53,6 +62,48 @@ export function initUI(actions) {
       }
     });
   }
+
+  // Mute (GDD §5) : persisté, libellé explicite.
+  function renderMute() {
+    muteBtn.textContent = isMuted() ? '🔇 Son coupé' : '🔊 Son activé';
+    muteBtn.setAttribute('aria-pressed', String(isMuted()));
+  }
+  muteBtn.addEventListener('click', () => { setMuted(!isMuted()); renderMute(); });
+  renderMute();
+
+  // Export/import JSON (WORKFLOW M3) : validation via deserialize côté main.js ;
+  // version de save inconnue → reset demandé (confirm), jamais de crash.
+  exportBtn.addEventListener('click', async () => {
+    exportArea.value = actions.onExport();
+    try {
+      await navigator.clipboard.writeText(exportArea.value);
+      importStatus.textContent = 'JSON copié ✓';
+    } catch {
+      importStatus.textContent = 'Copie refusée par le navigateur — sélectionnez le texte et copiez manuellement.';
+    }
+  });
+  importBtn.addEventListener('click', () => {
+    const text = importArea.value.trim();
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { parsed = null; }
+    if (!parsed || typeof parsed !== 'object') {
+      importStatus.textContent = 'JSON invalide — import refusé.';
+      return;
+    }
+    if (parsed.v !== SAVE_VERSION) {
+      const msg = Number.isFinite(parsed.v)
+        ? `Sauvegarde de version ${parsed.v} — le jeu est en version ${SAVE_VERSION}. Démarrer une nouvelle partie et écraser la sauvegarde ?`
+        : `Sauvegarde sans version — démarrer une nouvelle partie et écraser la sauvegarde ?`;
+      if (confirm(msg)) {
+        actions.onReset();
+        importStatus.textContent = 'Nouvelle partie démarrée.';
+      } else {
+        importStatus.textContent = 'Import annulé.';
+      }
+      return;
+    }
+    importStatus.textContent = actions.onImport(text) ? 'Sauvegarde importée ✓' : 'JSON invalide — import refusé.';
+  });
 
   // Générateurs : 8 lignes construites une fois, montrées au déblocage.
   const genRows = GENERATORS.map((gen, index) => {
@@ -91,10 +142,12 @@ export function initUI(actions) {
   });
 
   // Upgrades : liste reconstruite seulement quand l'ensemble visible change.
+  // Upgrades classiques + automatisation (M3, table séparée — mêmes règles d'affichage).
+  const ALL_UPGRADES = [...UPGRADES, ...AUTOMATION_UPGRADES];
   let upSignature = '';
   let upButtons = new Map();
   function renderUpgrades(state) {
-    const visible = UPGRADES.filter(
+    const visible = ALL_UPGRADES.filter(
       (up) => !state.upgrades.includes(up.id) && isUpgradeUnlocked(state, up),
     );
     const signature = visible.map((up) => up.id).join(',');
@@ -209,6 +262,14 @@ export function initUI(actions) {
     }
 
     renderUpgrades(state);
+
+    // Automatisation active (M3) : les upgrades achetés disparaissent de la liste,
+    // d'où cet indicateur pour savoir ce qui tourne en automatique.
+    const active = AUTOMATION_UPGRADES.filter((up) => state.upgrades.includes(up.id));
+    autoStatus.hidden = active.length === 0;
+    if (active.length > 0) {
+      autoStatus.textContent = `Automatisation : ${active.map((up) => up.name).join(', ')} ✓`;
+    }
   }
 
   function showOffline(elapsedS, gain) {

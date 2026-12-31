@@ -1,9 +1,11 @@
 // Point d'entrée : boucle de jeu 10 Hz (setInterval uniquement), clic, achats,
-// upgrades, offline progress au chargement, autosave.
+// upgrades, automatisation (M3), offline progress au chargement, autosave.
 import { CLICK_VALUE } from './data.js';
 import * as state from './state.js';
 import * as economy from './economy.js';
 import { initUI } from './ui.js';
+import { beep } from './audio.js';
+import { initSpectrogram } from './spectrogram.js';
 
 const loaded = state.load();
 let game = loaded ?? state.newState();
@@ -19,6 +21,7 @@ const { update, showOffline } = initUI({
     if (game.signal < cost) return;
     game.signal -= cost;
     game.owned[gen.id] += 1;
+    beep(); // bip discret par achat (GDD §5)
     update(game);
   },
   onBuyUpgrade(up) {
@@ -31,6 +34,7 @@ const { update, showOffline } = initUI({
       game.detection -= up.cost;
     }
     game.upgrades.push(up.id);
+    beep();
     update(game);
   },
   onPrestige() {
@@ -42,7 +46,27 @@ const { update, showOffline } = initUI({
     game.bandDetection = Math.min(Math.max(0, game.bandDetection + delta), game.fragments);
     update(game);
   },
+  // Export/import JSON (WORKFLOW M3) : l'UI gère la zone texte, l'état reste ici.
+  onExport() {
+    return state.serialize(game);
+  },
+  onImport(json) {
+    const s = state.deserialize(json); // validation types+bornes, ids inconnus filtrés
+    if (!s) return false;
+    game = s;
+    update(game);
+    state.save(game);
+    return true;
+  },
+  // Version de save inconnue → reset demandé (confirmé dans l'UI), jamais de crash.
+  onReset() {
+    game = state.newState();
+    update(game);
+    state.save(game);
+  },
 });
+
+initSpectrogram(document.getElementById('spectro'), () => economy.totalProduction(game));
 
 // Offline progress (GDD §4.7) : gains au chargement, écran si absence ≥ 60 s.
 if (loaded) {
@@ -71,6 +95,13 @@ setInterval(() => {
   game.signal += prod * dt;
   game.signalTotal += prod * dt;
   game.detection += economy.detectionProduction(game) * dt;
+  // Automatisation (GDD §4.8) : auto-clic (+1 par tick = +10/s) et auto-achat du
+  // générateur le moins cher. Sans bip (pas un geste utilisateur).
+  if (game.upgrades.includes('up_auto_click')) {
+    game.signal += CLICK_VALUE;
+    game.signalTotal += CLICK_VALUE;
+  }
+  if (game.upgrades.includes('up_auto_buy')) game = economy.autoBuy(game);
   update(game);
   if (++ticks % AUTOSAVE_TICKS === 0) state.save(game);
 }, TICK_MS);

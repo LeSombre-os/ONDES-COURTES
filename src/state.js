@@ -1,7 +1,7 @@
 // État sérialisable (JSON pur) + sauvegarde localStorage.
 // localStorage n'est référencé que comme valeur par défaut des fonctions
 // (évaluée à l'appel) → le module s'importe sans DOM, testable en Node.
-import { GENERATORS, SAVE_KEY, SAVE_VERSION, UPGRADES } from './data.js';
+import { GENERATORS, SAVE_KEY, SAVE_VERSION, UPGRADES, AUTOMATION_UPGRADES } from './data.js';
 
 export function newState() {
   const owned = {};
@@ -50,7 +50,8 @@ export function deserialize(json) {
   }
 
   if (s.upgrades !== undefined && !Array.isArray(s.upgrades)) return null;
-  const known = new Set(UPGRADES.map((u) => u.id));
+  // Ids connus : upgrades classiques + automatisation (M3) — les inconnus sont filtrés.
+  const known = new Set([...UPGRADES, ...AUTOMATION_UPGRADES].map((u) => u.id));
   const upgrades = [...new Set((s.upgrades ?? []).filter((id) => known.has(id)))];
 
   // Migration douce M1 → M2 : champs prestige absents → valeurs sûres.

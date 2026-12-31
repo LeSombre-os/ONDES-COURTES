@@ -84,6 +84,15 @@ export const UPGRADES = [
   { id: 'up_global_3', name: 'Interférométrie adaptative', desc: '×2 production globale (Signal et Détection)', genId: null, threshold: 0, currency: 'detection', cost: 800000 },
 ];
 
+// --- Automatisation (GDD §4.8, WORKFLOW M3) : récompense late-game. Table séparée
+// de UPGRADES (36, figés par les tests + le bot du simulateur) → équilibrage M2
+// préservé. Achetés en Détection, dans le même tableau d'état `upgrades`
+// (inertes pour la production : generatorMultiplier ne parcourt que UPGRADES).
+export const AUTOMATION_UPGRADES = [
+  { id: 'up_auto_buy', name: 'Pilote automatique', desc: 'Achète automatiquement le générateur le moins cher dès que possible', currency: 'detection', cost: 500 },
+  { id: 'up_auto_click', name: 'Doigt mécanique', desc: 'Accorde le récepteur automatiquement (+10 Signal/s)', currency: 'detection', cost: 2500 },
+];
+
 // --- 10 paliers (GDD §4.5) : objectifs simples, +5 % de prod chacun. ---
 // ms_3 débloque la ressource Détection. Objectifs monotones → complétion
 // dérivée de l'état (signalTotal, possédés), rien à stocker.

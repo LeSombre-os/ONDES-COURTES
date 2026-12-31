@@ -137,6 +137,30 @@ export function doPrestige(state) {
   };
 }
 
+// --- Automatisation (GDD §4.8, WORKFLOW M3) ---
+// Achète en boucle le générateur déverrouillé le moins cher abordable, jusqu'à
+// épuisement du solde (même stratégie que le bot du simulateur). Pur : renvoie un
+// nouvel état, ou l'état inchangé si rien d'abordable.
+export function autoBuy(state) {
+  let signal = state.signal;
+  const owned = { ...state.owned };
+  let bought = false;
+  for (;;) {
+    let best = null;
+    let bestCost = Infinity;
+    GENERATORS.forEach((gen, index) => {
+      if (!isGeneratorUnlocked(state, index)) return;
+      const cost = generatorCost(gen, owned[gen.id]);
+      if (cost <= signal && cost < bestCost) { best = gen; bestCost = cost; }
+    });
+    if (!best) break;
+    signal -= bestCost;
+    owned[best.id] += 1;
+    bought = true;
+  }
+  return bought ? { ...state, signal, owned } : state;
+}
+
 // --- Offline progress (GDD §4.7) : elapsed × prod/s × 0,5, plafonné 8 h ---
 export function offlineGain(state, elapsedS) {
   const t = Math.max(0, Math.min(elapsedS, OFFLINE_CAP_S));
