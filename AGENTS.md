@@ -41,7 +41,7 @@ GDD validé le 2026-12-30 : `docs/GDD.md`. Workflow de développement : `docs/WO
 ```
 incremental/
 ├── index.html
-├── src/{main,state,economy,ui,data}.js
+├── src/{main,state,economy,ui,data,audio,spectrogram}.js
 ├── tests/*.test.mjs        # node --test
 ├── tools/sim.mjs           # simulateur d'équilibrage (bot glouton, CLI + exports)
 └── docs/{GDD,WORKFLOW}.md
@@ -81,3 +81,14 @@ incremental/
   run 1 = 75 min ∈ [60–120] ✓, ratios 0,51 / 0,73 / 0,78 (runs monotonement plus courts,
   cible ~0,6 ±0,15). **25 tests verts** (`node --test`, dont 7 M2 dans
   `tests/prestige.test.mjs`). Prochain jalon : **M3** (sur demande explicite).
+- 2026-12-31 : **M3 livré** (tag `m3`) — polish : spectrogramme canvas (unique élément
+  animé, amplitude ∝ log(production), `prefers-reduced-motion` → rendu statique) ;
+  audio Web Audio (bip oscillateur par achat + bouton mute persisté, zéro fichier) ;
+  export/import JSON (copier/coller, validation `deserialize`, version inconnue → reset
+  demandé via confirm, jamais de crash) ; automatisation late-game (table séparée
+  `AUTOMATION_UPGRADES` : auto-achat du générateur le moins cher + auto-clic +10/s,
+  payés en Détection — `UPGRADES`/bot simulateur inchangés, équilibrage M2 préservé) ;
+  favicon inline (data URI). Test navigateur réel (headless chromium, portrait 390×844) :
+  9 étapes passées, 0 erreur console, boutons ≥ 44 px vérifiés. **30 tests verts**
+  (`node --test`, dont 5 M3 dans `tests/polish.test.mjs`). Jalon final du WORKFLOW —
+  projet complet (M0→M3).
